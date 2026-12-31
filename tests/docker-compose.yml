@@ -1,0 +1,28 @@
+# A throwaway WordPress shop for the tests. See tests/run.sh.
+name: paymish-wc-test
+services:
+  db:
+    image: mariadb:11
+    environment: { MARIADB_DATABASE: wp, MARIADB_USER: wp, MARIADB_PASSWORD: wp, MARIADB_RANDOM_ROOT_PASSWORD: "1" }
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 2s, retries: 60 }
+  api:
+    image: node:22-alpine
+    command: node /api.mjs
+    volumes: ["./api.mjs:/api.mjs:ro"]
+  wp:
+    image: wordpress:php8.3-apache
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:8077:80"]
+    environment: &env { WORDPRESS_DB_HOST: db, WORDPRESS_DB_USER: wp, WORDPRESS_DB_PASSWORD: wp, WORDPRESS_DB_NAME: wp }
+    volumes: &files
+      - site:/var/www/html
+      - ..:/var/www/html/wp-content/plugins/paymish-for-woocommerce:ro
+      - ./mu-plugin.php:/var/www/html/wp-content/mu-plugins/paymish-test.php:ro
+      - ./php.ini:/usr/local/etc/php/conf.d/zz-memory.ini:ro
+  cli:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    profiles: [cli]
+    environment: { <<: *env, WP_CLI_CACHE_DIR: /tmp/cache }
+    volumes: *files
+volumes: { site: {} }
