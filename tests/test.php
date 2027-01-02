@@ -49,6 +49,12 @@ $sent                  = end( $sent );
 $check( 'sends the customer to checkout', 'success' === $result['result'] && 0 === strpos( $result['redirect'], 'https://dashboard.paymish.com/checkout/' ) );
 $check( 'sends naira', 5000.5 === (float) $sent['amount'] && 'NGN' === $sent['currency'] );
 $check( 'uses a reference Paymish accepts', 1 === preg_match( '/^[A-Za-z0-9.=-]{1,100}$/', $sent['reference'] ) );
+$check( 'names no webhook unless a code is set', ! isset( $sent['webhook'] ) );
+$gateway->settings['webhook_code'] = ' shop ';
+$start( $order() );
+$gateway->settings['webhook_code'] = '';
+$named = json_decode( wp_remote_retrieve_body( wp_remote_get( 'http://api:8080/_started' ) ), true );
+$check( 'names the webhook in the settings', 'shop' === ( end( $named )['webhook'] ?? '' ) );
 list( $bad ) = $start( $order( 'fail@example.com' ) );
 $check( 'reports a refused payment', 'failure' === $bad['result'] );
 

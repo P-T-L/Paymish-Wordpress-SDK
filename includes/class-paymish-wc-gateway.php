@@ -69,6 +69,13 @@ class Paymish_WC_Gateway extends WC_Payment_Gateway {
 			),
 			'test_webhook_secret' => $secret( __( 'Test webhook secret', 'paymish-for-woocommerce' ) ),
 			'live_webhook_secret' => $secret( __( 'Live webhook secret', 'paymish-for-woocommerce' ) ),
+			'webhook_code'        => array(
+				'title'       => __( 'Webhook code', 'paymish-for-woocommerce' ),
+				'type'        => 'text',
+				'default'     => '',
+				'placeholder' => 'shop',
+				'description' => __( 'Only if your business has several webhooks. Paste the code of this shop\'s webhook from your Paymish dashboard. Without it, only your default webhook is told about shop orders. A wrong code stops payments.', 'paymish-for-woocommerce' ),
+			),
 		);
 	}
 
@@ -96,6 +103,7 @@ class Paymish_WC_Gateway extends WC_Payment_Gateway {
 		$order->add_meta_data( self::ATTEMPT, $mode . ':' . $reference );
 		$order->save();
 
+		$webhook = trim( (string) $this->get_option( 'webhook_code' ) );
 		$payment = $this->api( $mode )->start_payment(
 			array(
 				'email'        => $order->get_billing_email(),
@@ -110,7 +118,7 @@ class Paymish_WC_Gateway extends WC_Payment_Gateway {
 					WC()->api_request_url( 'paymish_return' )
 				),
 				'extraFields'  => array( 'metadata' => array( 'order_id' => $order->get_id() ) ),
-			)
+			) + ( '' === $webhook ? array() : array( 'webhook' => $webhook ) )
 		);
 
 		$url = is_wp_error( $payment ) ? '' : (string) ( $payment['authorization_url'] ?? '' );

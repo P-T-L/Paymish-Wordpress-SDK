@@ -19,6 +19,8 @@ Needs WooCommerce 8.3 or newer and PHP 7.4 or newer. Your site must use `https`,
 3. Buy something from your shop to try it.
 4. When it works, paste your live key and secret and turn off **Test mode**. While test mode is on, a test payment marks an order as paid.
 
+If your business has several webhooks, paste the code of this shop's webhook into **Webhook code**. Without it, only your default webhook is told about shop orders.
+
 Set up the webhook even if payments seem to work without it. Some customers pay and close the page, and the webhook is how the shop hears about them.
 
 ## What it does with an order
